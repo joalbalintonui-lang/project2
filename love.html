@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Surprise For You</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #fff0f3 0%, #ffe5ec 50%, #ffcad4 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Pure Canvas Floating Overlay */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Audio Control Button Layout */
+        .music-control {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(5px);
+            border: 2px solid #ffffff;
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 71, 126, 0.15);
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .music-control:hover {
+            transform: scale(1.1);
+            background: #ffffff;
+        }
+
+        /* Smooth View Container */
+        .scene-container {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+
+        /* --- STEP 1: WELCOME SCREEN --- */
+        #intro-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+        }
+
+        .welcome-title {
+            font-family: 'Dancing Script', cursive;
+            color: #ff477e;
+            font-size: 2.2rem;
+            margin-bottom: -5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .gift-box-wrapper {
+            font-size: 6rem;
+            animation: wobble 2.2s ease-in-out infinite;
+            cursor: pointer;
+            filter: drop-shadow(0 12px 20px rgba(255, 71, 126, 0.25));
+            transition: transform 0.2s ease;
+        }
+        
+        .gift-box-wrapper:active {
+            transform: scale(0.9);
+        }
+
+        .main-btn {
+            background: linear-gradient(135deg, #ff758f 0%, #ff477e 100%);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Quicksand', sans-serif;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 71, 126, 0.35);
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-btn:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(255, 71, 126, 0.5);
+        }
+
+        /* Ripple Effect */
+        .main-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 1;
+            transition: transform 0.5s, opacity 0.5s;
+        }
+
+        .main-btn:active::after {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 0;
+            transition: 0s;
+        }
+
+        /* --- STEP 2: THE CARD SCREEN --- */
+        #card-screen {
+            opacity: 0;
+            transform: scale(0.8) translateY(40px);
+            pointer-events: none;
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            position: absolute;
+            width: 100%;
+        }
+
+        #card-screen.visible {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            color: #ff477e;
+            margin-bottom: 25px;
+            font-size: 2.6rem;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Elegant Frame Box */
+        .card-frame {
+            position: relative;
+            width: 340px;
+            height: 340px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 5px solid #ffffff;
+            border-radius: 35px;
+            box-shadow: 0 25px 55px rgba(251, 111, 146, 0.25);
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .card-inner-shadow {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.06);
+        }
+
+        /* Hidden Secret Content Layer */
+        .secret-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #fff5f7;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .secret-message p {
+            font-size: 1.3rem;
+            color: #ff5c8a;
+            font-weight: 700;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            transform: scale(0.9);
+            opacity: 0.3;
+            transition: all 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Animated visibility state when canvas is dropped */
+        #card-screen.visible .secret-message p {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* The Grand Reveal State */
+        .secret-message p.love-reveal {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.8rem;
+            color: #ff0a54;
+            line-height: 1.3;
+            transform: scale(1.08) rotate(-1deg);
+            margin-bottom: 0px;
+            animation: heartBeat 1.4s ease-in-out infinite alternate;
+        }
+
+        /* Action Buttons */
+        .action-btn {
+            background: linear-gradient(45deg, #ff85a1, #ffaa6b);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Quicksand', sans-serif;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255, 133, 161, 0.4);
+            opacity: 0;
+            transform: translateY(25px);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .action-btn.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 14px 28px rgba(255, 133, 161, 0.6);
+        }
+
+        /* Scratch Canvas */
+        #scratch-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><text y="18" font-size="18">✨</text></svg>'), auto;
+            z-index: 2;
+            touch-action: none; /* Prevents background scrolling while scratching */
+            border-radius: 20px;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes wobble {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            15% { transform: translateY(-10px) rotate(-6deg); }
+            30% { transform: translateY(0) rotate(4deg); }
+            45% { transform: translateY(-5px) rotate(-3deg); }
+            60% { transform: translateY(0) rotate(1deg); }
+        }
+
+        @keyframes heartBeat {
+            0% { transform: scale(1.02); }
+            100% { transform: scale(1.08); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="music-control" id="music-toggle" onclick="toggleAudio()">🎵</div>
+   <audio id="bg-romantic-track" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="scene-container">
+        <div id="intro-screen">
+            <h2 class="welcome-title">Hey Beautiful...</h2>
+            <div class="gift-box-wrapper" onclick="revealCard()">🎁</div>
+            <button class="main-btn" onclick="revealCard()">Open Your Gift</button>
+        </div>
+
+        <div id="card-screen">
+            <h1>Scratch Your Surprise</h1>
+            <div class="card-frame">
+                <div class="card-inner-shadow">
+                    <div class="secret-message">
+                        <p id="message-text">You bring so much sweet sunshine into my life! 🌸✨</p>
+                        <button class="action-btn" id="action-btn" onclick="triggerConfetti(this)">Click here my sweet heart 💖</button>
+                    </div>
+                    <canvas id="scratch-canvas" width="312" height="312"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if(`serviceNavigator` in navigator){
+            navigator.serviceWorker.register(`service-worker.js`)
+        }
+        const pCanvas = document.getElementById('particle-canvas');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+        const items = ['✨', '🌸', '💕', '🎈', '🍬', '❤️'];
+
+        function resizeParticleCanvas() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticleCanvas);
+        resizeParticleCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * pCanvas.height; // Instantly disperse around viewport at build init
+            }
+            reset() {
+                this.x = Math.random() * pCanvas.width;
+                this.y = pCanvas.height + 40;
+                this.char = items[Math.floor(Math.random() * items.length)];
+                this.size = Math.random() * 14 + 12;
+                this.speedY = Math.random() * 1.5 + 0.8;
+                this.speedX = Math.sin(Math.random() * 2) * 0.5;
+                this.alpha = 0;
+                this.fadeSpeed = Math.random() * 0.02 + 0.01;
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                if(this.y < -30) {
+                    this.reset();
+                }
+                if(this.alpha < 0.7 && this.y > 50) this.alpha += this.fadeSpeed;
+            }
+            draw() {
+                pCtx.save();
+                pCtx.globalAlpha = this.alpha;
+                pCtx.font = `${this.size}px serif`;
+                pCtx.fillText(this.char, this.x, this.y);
+                pCtx.restore();
+            }
+        }
+
+        for(let i=0; i<25; i++) {
+            particles.push(new Particle());
+        }
+
+        function runParticleEngine() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(runParticleEngine);
+        }
+        runParticleEngine();
+
+        // --- Optional Custom Audio Logic hooks ---
+        const romanticAudio = document.getElementById('bg-romantic-track');
+        function toggleAudio() {
+            if (romanticAudio.paused) {
+                romanticAudio.play().catch(e => console.log("Audio waiting for explicit client gesture standard configuration"));
+                document.getElementById('music-toggle').innerText = "⏸️";
+            } else {
+                romanticAudio.pause();
+                document.getElementById('music-toggle').innerText = "🎵";
+            }
+        }
+
+        function playSuccessSound() {
+            // Optional: inject custom tiny victory click snippet
+        }
+
+        // --- Screen Switching Logic ---
+        function revealCard() {
+            toggleAudio(); // Start background loops safely
+            
+            const intro = document.getElementById('intro-screen');
+            intro.style.opacity = '0';
+            intro.style.transform = 'scale(0.6) translateY(-20px)';
+            
+            setTimeout(() => {
+                intro.style.display = 'none';
+                const cardScreen = document.getElementById('card-screen');
+                cardScreen.classList.add('visible');
+                initCanvas();
+            }, 500);
+        }
+
+        // --- Canvas Texture & Scratch Magic ---
+        const canvas = document.getElementById('scratch-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let isRevealed = false;
+
+        function initCanvas() {
+            // High aesthetic pearlescent rose-gold gradient mask base
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#fbc4b6');
+            gradient.addColorStop(0.3, '#ffccd5');
+            gradient.addColorStop(0.7, '#ffb3c6');
+            gradient.addColorStop(1, '#fbc4b6');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Confetti sparkle details overlaid across cover masking texture
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            for (let i = 0; i < canvas.width; i += 25) {
+                for (let j = 0; j < canvas.height; j += 25) {
+                    ctx.beginPath();
+                    ctx.arc(i + (j % 30), j, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Central Typography Messaging
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 19px "Quicksand", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(255, 71, 126, 0.4)';
+            ctx.shadowBlur = 8;
+            ctx.fillText('Scratch Gently With Love 🌸', canvas.width / 2, canvas.height / 2);
+            
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+        }
+
+        function scratch(e) {
+            if (!isDrawing) return;
+            e.preventDefault(); // Keep mobile dynamic inputs centered perfectly
+
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+
+            if (e.touches && e.touches[0]) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            // Clear alpha channels seamlessly inside bounding arc radius
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(x, y, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            checkScratchAmount();
+        }
+
+        function checkScratchAmount() {
+            if (isRevealed) return;
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let total = 0;
+            let cleared = 0;
+
+            // Sample pixels at step-intervals for excellent rendering metrics speed calculations
+            for (let i = 3; i < imageData.length; i += 32) {
+                total++;
+                if (imageData[i] === 0) cleared++;
+            }
+
+            if ((cleared / total) > 0.38) {
+                isRevealed = true;
+                playSuccessSound();
+                canvas.style.transition = 'all 0.9s cubic-bezier(0.25, 1, 0.5, 1)';
+                canvas.style.opacity = '0';
+                canvas.style.transform = 'scale(1.08)';
+                setTimeout(() => canvas.remove(), 900);
+                
+                document.getElementById('action-btn').classList.add('show');
+            }
+        }
+
+        // Explicit DOM Multi-touch configurations 
+        canvas.addEventListener('mousedown', () => isDrawing = true);
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+        canvas.addEventListener('mousemove', scratch);
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); });
+        canvas.addEventListener('touchend', () => isDrawing = false);
+        canvas.addEventListener('touchmove', scratch);
+
+        // --- Interactive Final Love Blast ---
+        function triggerConfetti(btn) {
+            const textElement = document.getElementById('message-text');
+            textElement.innerHTML = "I love you<br>very much my beautiful girl, mwaaaa! ❤️🌹";
+            textElement.classList.add('love-reveal');
+            
+            btn.style.display = "none";
+
+            // Luxury continuous heart/pink confetti burst sequence
+            const duration = 3.5 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                if (typeof confetti !== 'undefined') {
+                    confetti({
+                        particleCount: 3,
+                        angle: 60,
+                        spread: 60,
+                        origin: { x: 0, y: 0.8 },
+                        colors: ['#ff0a54', '#ff477e', '#ff70a6', '#ffccd5']
+                    });
+                    confetti({
+                        particleCount: 3,
+                        angle: 120,
+                        spread: 60,
+                        origin: { x: 1, y: 0.8 },
+                        colors: ['#ff0a54', '#ff477e', '#ff70a6', '#ffccd5']
+                    });
+                }
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+    </script>
+    <script src="service-worker.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+    "name": "for you",
+    "short_name": "project",
+    "stay_url": "/",
+    "display": "standalone",
+    "background_color": "#00ff80",
+    "theme_color": "#00ff80"
+}
